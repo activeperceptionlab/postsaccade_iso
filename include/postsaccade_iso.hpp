@@ -181,6 +181,7 @@ private:
 
     float crossSize;
     float crossWidth;
+    float targetSquareSize; // Central target square side, pixels.
     float boxSize;
 
     // Timers are advanced by EyeRIS; each duration below is in milliseconds.
@@ -236,8 +237,8 @@ private:
     eye::graphics::SolidPolygon::ptr_t recalCross; // cross that displays manual recalibration cross
     eye::graphics::SolidPolygon::ptr_t eyeCross; // cross that displays current eye position
     eye::graphics::SolidPolygon::ptr_t fixationCross; // cross on the left side of the screen that participants fixate
-    // Central saccade target, created only when testLocation == 1 (no central Gabor).
-    eye::graphics::SolidPolygon::ptr_t targetCross;
+    // Central saccade target (solid black square), created only when testLocation == 1 (no central Gabor).
+    eye::graphics::SolidPolygon::ptr_t targetSquare;
     void showFixationCrosses();
     void hideFixationCrosses();
     std::unique_ptr<BeepPlayer> cuePlayer;
@@ -260,6 +261,19 @@ private:
                                    -sz, -sw,
                                    -sz, +sw,
                                    +sz, +sw};
+        return newSolidPolygon(faceColor, vertices);
+    };
+
+    // Build a filled square (two triangles) from its side length, in pixels.
+    eye::graphics::SolidPolygon::ptr_t newSquarePlane(float sizePx, eye::graphics::RGB faceColor = eye::graphics::RGB::BLACK)
+    {
+        float h = sizePx / 2.0f;
+        float_vector_t vertices = {-h, -h,
+                                   -h, +h,
+                                   +h, +h,
+                                   -h, -h,
+                                   +h, -h,
+                                   +h, +h};
         return newSolidPolygon(faceColor, vertices);
     };
 

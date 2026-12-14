@@ -73,6 +73,10 @@ struct postsaccade_isoConfiguration : public eye::protocol::EyerisTaskConfigurat
         // Full cross length in arcminutes.
         initializeCrossSize(15);
 
+        // Side length in arcminutes of the solid black central saccade-target square,
+        // drawn only when testLocation == 1; slightly larger than the left cross.
+        initializeTargetSquareSize(20);
+
         // Legacy left response-box metadata only; no response box or location outline is drawn.
         initializeBoxSize(30);
 
@@ -292,6 +296,12 @@ struct postsaccade_isoConfiguration : public eye::protocol::EyerisTaskConfigurat
             CROSS_SIZE,
             "crossSize",
             CrossSize
+    );
+
+    LC_PROPERTY_UINT(
+            TARGET_SQUARE_SIZE,
+            "targetSquareSize",
+            TargetSquareSize
     );
 
     LC_PROPERTY_UINT(

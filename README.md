@@ -22,11 +22,14 @@ except as listed below.
    so it is not drawn. The tested Gabor keeps its position, contrast, tilt angle,
    tilt duration, and jitter setting. The untested Gabor's random walk never runs.
 3. **Central saccade target when testing the periphery.** With
-   `testLocation=1`, a black cross at screen center (same size, stroke, and color
-   as the left fixation cross) is the saccade target. Like the Gabor, it is on
-   screen continuously: from the start of every attempt (including
-   recalibration, where it coincides with the centered recalibration cross in
-   tracked mode), through the inter-trial interval, until the end of the run.
+   `testLocation=1`, a solid black square at screen center is the saccade target.
+   Its side is `targetSquareSize` (default 20 arcmin), slightly larger than the
+   15-arcmin left fixation cross. It is not shown during recalibration (only the
+   black recalibration cross, plus the red gaze cross when tracking, is at
+   center). When Y starts the trial, the left fixation cross appears and the
+   center switches from the recalibration cross to the square in the same frame.
+   The square stays up through the trial and the inter-trial interval and is
+   removed when the next recalibration begins.
    With `testLocation=0` the central Gabor is the target, as before. Gaze windows are unchanged: 45 arcmin
    at the left cross, 30 arcmin at center.
 4. **No location judgment.** After the tilt response (or its timeout) the trial
@@ -115,10 +118,11 @@ Counterclockwise means the stripe tops lean left (code 1); clockwise, right
 
 ## Trial sequence
 
-1. **Recalibration**: noise and the tested Gabor appear (`stimOn`), plus the
-   central target cross when `testLocation=1`. Align the red gaze cross to the
-   central black cross, then confirm.
-2. **Fixation**: the left fixation cross appears after Y. After 400 ms, gaze must enter 45 arcmin of the left
+1. **Recalibration**: noise and the tested Gabor appear (`stimOn`). Align the
+   red gaze cross to the central black cross, then confirm with Y.
+2. **Fixation**: the left fixation cross appears after Y; when `testLocation=1`
+   the central black cross is replaced by the target square at the same moment.
+   After 400 ms, gaze must enter 45 arcmin of the left
    cross within `leftFixationTimeout`; otherwise return to recalibration.
 3. **Go tone** and saccade: gaze must reach 30 arcmin of center within
    `saccadeDuration`; otherwise the same condition is retried after the
@@ -128,8 +132,8 @@ Counterclockwise means the stripe tops lean left (code 1); clockwise, right
    (center 25 ms, periphery 50 ms by default), then reverts. A complementary
    wait completes 500 ms from saccade landing.
 6. **Response tone** and tilt-response window (`responseDuration`).
-7. **Save**: crosses hidden, trial streams saved, PEST updated; 500 ms
-   inter-trial interval with the stimulus still shown.
+7. **Save**: left cross hidden, trial streams saved, PEST updated; 500 ms
+   inter-trial interval with the stimulus (and target square) still shown.
 
 `debug=true` skips gaze checks (records failure events and continues) and
 enables the keyboard.

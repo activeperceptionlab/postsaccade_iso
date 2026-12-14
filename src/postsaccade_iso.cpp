@@ -34,12 +34,18 @@ void postsaccade_iso::requestCue(bool saccade)
         info("Audio cue request rejected frequency {} Hz, duration {} ms, experiment continues", frequency, duration);
 }
 
-// Left fixation cross only. The central target cross (periphery tests) is a
-// continuous stimulus like the Gabor: shown in beginRecalibration(), hidden in hideGabors().
+// Trial onset (after Y): the left fixation cross and, on periphery tests, the central
+// target square appear together. The square replaces the black recalibration cross at
+// center and stays up through the inter-trial interval; beginRecalibration() hides it.
 void postsaccade_iso::showFixationCrosses()
 {
     fixationCross->show();
     moveToFront(fixationCross);
+    if (targetSquare)
+    {
+        targetSquare->show();
+        moveToFront(targetSquare);
+    }
 }
 
 void postsaccade_iso::hideFixationCrosses()
@@ -155,6 +161,7 @@ void postsaccade_iso::initialize()
     recalStep = getConfiguration()->getRecalStep();
     crossSize = getAngleConverter()->arcmin2PixelH(getConfiguration()->getCrossSize());
     crossWidth = getAngleConverter()->arcmin2PixelH(getConfiguration()->getCrossWidth());
+    targetSquareSize = getAngleConverter()->arcmin2PixelH(getConfiguration()->getTargetSquareSize());
     boxSize = getAngleConverter()->arcmin2PixelH(getConfiguration()->getBoxSize());
 
     // Initialize logical Gabor centers in absolute framebuffer coordinates.
@@ -239,14 +246,15 @@ void postsaccade_iso::initialize()
     fixationCross->setPosition(-mFixationEcc, 0);
     fixationCross->hide();
 
-    // Central saccade target replacing the absent central Gabor; same cross as the
-    // left fixation target. Continuous like the Gabor: shown in beginRecalibration(), hidden in hideGabors().
-    targetCross.reset();
+    // Central saccade target replacing the absent central Gabor: a solid black square,
+    // slightly larger than the left fixation cross (targetSquareSize vs crossSize).
+    // Hidden during recalibration; shown with the left cross at trial onset (showFixationCrosses()).
+    targetSquare.reset();
     if (testLocation == 1)
     {
-        targetCross = newCrossPlane(crossSize, crossWidth, eye::graphics::RGB::BLACK);
-        targetCross->setPosition(0, 0);
-        targetCross->hide();
+        targetSquare = newSquarePlane(targetSquareSize, eye::graphics::RGB::BLACK);
+        targetSquare->setPosition(0, 0);
+        targetSquare->hide();
     }
 
     // Reset completed-trial and scored-response counters.
@@ -353,14 +361,10 @@ void postsaccade_iso::beginRecalibration()
 
     moveToFront(mGabor1);
 
-    // Periphery tests: the central saccade-target cross is visible for the whole
-    // attempt, like the Gabor, including recalibration and the inter-trial interval.
-    // In tracked mode it coincides with the centered recalibration cross.
-    if (targetCross)
-    {
-        targetCross->show();
-        moveToFront(targetCross);
-    }
+    // Periphery tests: no target square during recalibration; only the black
+    // recalibration cross (and red gaze cross when tracking) sits at center.
+    // The square appears with the left cross once Y starts the trial.
+    if (targetSquare) targetSquare->hide();
 
     eyeCross->hide();
     recalCross->show();
@@ -488,8 +492,9 @@ void postsaccade_iso::streamEye(const eye::signal::DataSliceEyeBlock::ptr_t& dat
 
     case expState::FIXATION:
 
-        // show the left fixation cross (the central target cross, if any, is already up).
-        // It stays up until the trial ends or fails.
+        // show the left fixation cross and, on periphery tests, switch the center
+        // to the target square (recalCross was hidden above). The left cross stays
+        // up until the trial ends or fails.
         showFixationCrosses();
 
         // Minimum time from cue onset, not a hold or an acquisition deadline.
@@ -592,7 +597,7 @@ void postsaccade_iso::streamEye(const eye::signal::DataSliceEyeBlock::ptr_t& dat
             const float saccadeRadiusPx =
                 getAngleConverter()->arcmin2PixelH(30.0f);
 
-            // The saccade target (central Gabor or central target cross) is at (0, 0),
+            // The saccade target (central Gabor or central target square) is at (0, 0),
             // so measure gaze from the display center.
             const float gazeDistancePx =
                 getGazePxDist(0.0f, 0.0f, data);
@@ -1183,6 +1188,8 @@ void postsaccade_iso::finalize()
         storeUserVariable("crossSize_arcmin", getConfiguration()->getCrossSize());
         storeUserVariable("crossWidth_arcmin", getConfiguration()->getCrossWidth());
         storeUserVariable("boxSize_arcmin", getConfiguration()->getBoxSize());
+        storeUserVariable("targetSquareSize_px", targetSquareSize);
+        storeUserVariable("targetSquareSize_arcmin", getConfiguration()->getTargetSquareSize());
         storeUserVariable("gaborSigma_deg", mGaborSigma);
         storeUserVariable("baseGaborOrientation_deg", mGaborBaselineOrientation);
         storeUserVariable("gaborTiltAngleCenter_deg", gaborTiltAngles[0]);
@@ -1473,11 +1480,11 @@ void postsaccade_iso::saveContrastSummary()
 }
 
 // Both logical Gabors disappear when their shared composite is hidden; the central
-// target cross (periphery tests) is part of the continuous display and goes with them.
+// target square (periphery tests) is part of the continuous display and goes with them.
 void postsaccade_iso::hideGabors() {
     gaborWalkActive = false;
     mGabor1->hide();
-    if (targetCross) targetCross->hide();
+    if (targetSquare) targetSquare->hide();
 
 }
 
