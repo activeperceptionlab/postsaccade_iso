@@ -5,11 +5,20 @@
 
 cmake_minimum_required(VERSION 3.10.2)
 
+include(cmake/ValidateTaskSources.cmake)
+
 set(__TARGET_NAME postsaccade_iso)
 
 project(${__TARGET_NAME} VERSION 1.0.0 LANGUAGES CXX)
 
+add_custom_target(validate_task_sources
+    COMMAND ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ValidateTaskSources.cmake"
+    COMMENT "Checking task sources for unresolved Git conflicts"
+    VERBATIM
+)
+
 ########################################################################################################################
+# Full plugin build assumes the laboratory Linux EyeRIS runtime directory layout.
 set(SD_EYERIS_RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
 set(SD_EYERIS_DEVELOPMENT_DIR ${SD_EYERIS_RUNTIME_DIR}/dev_ws)
@@ -172,6 +181,7 @@ add_library(${__TARGET_NAME}
         ${SD_PROJECT_SOURCES_LIST}
         ${SD_PROJECT_HEADERS_LIST}
 )
+add_dependencies(${__TARGET_NAME} validate_task_sources)
 set_target_properties(${__TARGET_NAME}
     PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY ${SD_PROJECT_OUTPUT_DIR}
@@ -197,11 +207,13 @@ target_include_directories(${__TARGET_NAME}
         ${SD_EYERIS_INCLUDES_GRAPHICS_LIST}
 )
 
-target_compile_options(${__TARGET_NAME}
-    PRIVATE
-        -Winconsistent-missing-override
-        -fstandalone-debug
-)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(${__TARGET_NAME}
+        PRIVATE
+            -Winconsistent-missing-override
+            -fstandalone-debug
+    )
+endif()
 
 target_compile_features(${__TARGET_NAME}
     PRIVATE
@@ -220,7 +232,8 @@ target_link_libraries(${__TARGET_NAME}
 )
 
 ########################################################################################################################
-# Copy assets directory and icons to the destination directory
+# Recreate generated output and install into the configured EyeRIS jobs directory.
+# This replaces the installed task; keep recordings outside these build destinations.
 #
 add_custom_command(TARGET ${__TARGET_NAME}
     PRE_BUILD

@@ -6,3 +6,4 @@ cmake-build-*/
 
 # Local reference copy of postsaccade2; never commit
 example/
+CLAUDE/
