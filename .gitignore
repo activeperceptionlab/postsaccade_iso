@@ -3,3 +3,6 @@ build/
 cmake-build-*/
 *.o
 *.so
+
+# Local reference copy of postsaccade2; never commit
+example/
